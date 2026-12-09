@@ -27,6 +27,23 @@ which is the single source of truth for collection CI. Fix CI there, not here.
   `setup_aap` role every other target depends on
 - `changelogs/fragments/` — one fragment per PR (CI enforces this)
 
+## This collection
+
+- The `ah_*` modules manage Private Automation Hub, AAP 2.6 (galaxy_ng 4.11)
+  and later. They build on `ansible.hub` (a `galaxy.yml` dependency) through
+  `plugins/module_utils/ah_pulp.py`, which subclasses its `AHAPIModule`. Reuse
+  its options and authentication rather than adding new ones. That
+  module_utils file is GPL-3.0-or-later, not BSD-2-Clause, because the code it
+  extends is.
+- Work that can outlast a proxy's request timeout (the AAP gateway's OpenShift
+  route cuts requests off after about 15 s) runs as a pulp task that the module
+  polls with short requests. Listings are paged.
+- Live integration tests need a hub. Set the `AAP_*` variables that
+  `antsibull-nox.toml` maps (see `tests/integration/targets/setup_aap/`), and
+  `AAP_ALLOW_CHANGES=true` for the tests that change it. The hidden
+  `prepare_aap_images` role pushes the prune tests' images through the
+  registry API.
+
 ## Local checks
 
 ```sh

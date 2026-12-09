@@ -1,0 +1,4 @@
+---
+trivial:
+  - Add the Private Automation Hub maintenance modules ah_ee_repository_retention, ah_ee_image_prune,
+    ah_orphan_cleanup and ah_repair, with their unit and integration tests.
