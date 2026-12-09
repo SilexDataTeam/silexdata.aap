@@ -1,14 +1,44 @@
 ---
 # SPDX-FileCopyrightText: Silex Data Solutions
 # SPDX-License-Identifier: Apache-2.0
-# This file performs no tests itself. It discovers and runs every test file
-# under tasks/tests/, each of which groups a category of tests (e.g.
-# expected-failures, check-mode). Add a new category by dropping another
-# <category>.yml file into tasks/tests/.
+# Performs no tests itself. It creates the test repository when the tests may
+# change the hub, then runs every test file under tasks/tests/, one per
+# category, with the hub connection set for the whole module group. The files
+# run in name order, so check-mode.yml sees the repository as created.
 
-- name: Run all test categories for this target
-  ansible.builtin.include_tasks: "{{ example_module_test_file }}"
-  loop: "{{ query('ansible.builtin.fileglob', role_path ~ '/tasks/tests/*.yml') | sort }}"
-  loop_control:
-    loop_var: example_module_test_file
-    label: "{{ example_module_test_file | basename }}"
+- name: Run the test suites
+  module_defaults:
+    group/silexdata.aap.hub:
+      ah_host: "{{ ah_ee_repository_retention_hostname }}"
+      ah_token: "{{ ah_ee_repository_retention_token | default(omit, true) }}"
+      ah_username: "{{ ah_ee_repository_retention_username | default(omit, true) }}"
+      ah_password: "{{ ah_ee_repository_retention_password | default(omit, true) }}"
+      validate_certs: "{{ ah_ee_repository_retention_validate_certs }}"
+  block:
+    - name: Create the test repository
+      ansible.builtin.include_role:
+        name: prepare_aap_images
+      vars:
+        prepare_aap_images_repository: "{{ ah_ee_repository_retention_repository }}"
+      when: ah_ee_repository_retention_live_changes | bool
+
+    - name: Record the test images
+      ansible.builtin.set_fact:
+        ah_ee_repository_retention_images: "{{ prepare_aap_images_pushed }}"
+      when: ah_ee_repository_retention_live_changes | bool
+
+    - name: Run one test suite
+      ansible.builtin.include_tasks: "{{ ah_ee_repository_retention_test_file }}"
+      loop: "{{ query('ansible.builtin.fileglob', role_path ~ '/tasks/tests/*.yml') | sort }}"
+      loop_control:
+        loop_var: ah_ee_repository_retention_test_file
+        label: "{{ ah_ee_repository_retention_test_file | basename }}"
+
+  always:
+    - name: Delete the test repository
+      ansible.builtin.include_role:
+        name: prepare_aap_images
+        tasks_from: delete.yml
+      vars:
+        prepare_aap_images_repository: "{{ ah_ee_repository_retention_repository }}"
+      when: ah_ee_repository_retention_live_changes | bool

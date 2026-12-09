@@ -1,0 +1,20 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Check mode must start no repair. Pulp cannot say in advance what a repair
+# would fix, so it reports a change.
+
+- name: Test check mode
+  when: ah_repair_service_available | bool
+  block:
+    - name: Plan a repair in check mode
+      silexdata.aap.ah_repair: {}
+      check_mode: true
+      register: ah_repair_planned
+
+    - name: Assert that check mode started no task
+      ansible.builtin.assert:
+        that:
+          - ah_repair_planned is changed
+          - ah_repair_planned.task is not defined
+          - ah_repair_planned.repaired is not defined

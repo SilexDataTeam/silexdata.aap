@@ -1,0 +1,53 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Test an empty list of repositories
+  when: ah_ee_image_prune_service_available | bool
+  block:
+    - name: Prune no repositories
+      silexdata.aap.ah_ee_image_prune:
+        name: []
+      register: ah_ee_image_prune_none
+
+    - name: Assert that nothing was looked at or removed
+      ansible.builtin.assert:
+        that:
+          - ah_ee_image_prune_none is not changed
+          - ah_ee_image_prune_none.images == {}
+          - ah_ee_image_prune_none.tasks == []
+
+- name: Test pruning the test repository
+  when: ah_ee_image_prune_live_changes | bool
+  block:
+    - name: Remove the untagged images of the test repository
+      silexdata.aap.ah_ee_image_prune:
+        name:
+          - "{{ ah_ee_image_prune_repository }}"
+      register: ah_ee_image_prune_pruned
+
+    - name: Remove them again
+      silexdata.aap.ah_ee_image_prune:
+        name:
+          - "{{ ah_ee_image_prune_repository }}"
+      register: ah_ee_image_prune_pruned_again
+
+    - name: List the images left in the test repository
+      ansible.builtin.include_role:
+        name: prepare_aap_images
+        tasks_from: info.yml
+      vars:
+        prepare_aap_images_repository: "{{ ah_ee_image_prune_repository }}"
+
+    - name: Assert the return values, idempotence and the images kept
+      ansible.builtin.assert:
+        that:
+          - ah_ee_image_prune_pruned is changed
+          - "ah_ee_image_prune_pruned.images == {ah_ee_image_prune_repository: ah_ee_image_prune_images.untagged}"
+          - ah_ee_image_prune_pruned.tasks | length == ah_ee_image_prune_images.untagged | length
+          - ah_ee_image_prune_pruned_again is not changed
+          - ah_ee_image_prune_pruned_again.images == {}
+          - ah_ee_image_prune_pruned_again.tasks == []
+          # Tagged images and the images their manifest lists contain are
+          # kept; an untagged manifest list goes with the images only it lists.
+          - prepare_aap_images_info.digests == ah_ee_image_prune_images.in_use

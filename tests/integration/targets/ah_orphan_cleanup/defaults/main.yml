@@ -1,0 +1,14 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Inherited from setup_aap.
+ah_orphan_cleanup_hostname: "{{ setup_aap_hostname }}"
+ah_orphan_cleanup_token: "{{ setup_aap_token }}"
+ah_orphan_cleanup_username: "{{ setup_aap_username }}"
+ah_orphan_cleanup_password: "{{ setup_aap_password }}"
+ah_orphan_cleanup_validate_certs: "{{ setup_aap_validate_certs }}"
+ah_orphan_cleanup_service_available: "{{ setup_aap_service_available }}"
+ah_orphan_cleanup_allow_changes: "{{ setup_aap_allow_changes }}"
+
+# Whether the tests that change the hub run.
+ah_orphan_cleanup_live_changes: "{{ ah_orphan_cleanup_service_available | bool and ah_orphan_cleanup_allow_changes | bool }}"

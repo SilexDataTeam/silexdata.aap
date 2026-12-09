@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Argument validation runs offline; the rest needs a Private Automation Hub
+# (see setup_aap).
+needs/target/prepare_aap_images

@@ -1,0 +1,12 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Inherited from setup_aap, which the including target depends on.
+prepare_aap_images_hostname: "{{ setup_aap_hostname }}"
+prepare_aap_images_username: "{{ setup_aap_username }}"
+prepare_aap_images_password: "{{ setup_aap_password }}"
+prepare_aap_images_token: "{{ setup_aap_token }}"
+prepare_aap_images_validate_certs: "{{ setup_aap_validate_certs }}"
+
+# The repository to create; the including target sets it.
+prepare_aap_images_repository: "{{ setup_aap_test_namespace }}/images"

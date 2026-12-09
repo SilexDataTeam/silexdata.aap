@@ -1,16 +1,17 @@
 ---
 # SPDX-FileCopyrightText: Silex Data Solutions
 # SPDX-License-Identifier: Apache-2.0
-# TODO: after renaming this directory to your real module/target name, inherit
-# setup_aap role outputs into properly prefixed variables
-# named after your target (never consume setup_aap_* directly
-# from tasks/ — only from here). For example, if your target is named
-# "your_module_name":
-#
-# your_module_name_endpoint: "{{ setup_aap_endpoint }}"
-# your_module_name_auth: "{{ setup_aap_auth }}"
-#
-# Whether the service was reachable (set by the setup_aap
-# role). Live, service-dependent tests are gated on this:
-#
-# your_module_name_service_available: "{{ setup_aap_service_available }}"
+# Inherited from setup_aap.
+ah_ee_repository_retention_hostname: "{{ setup_aap_hostname }}"
+ah_ee_repository_retention_token: "{{ setup_aap_token }}"
+ah_ee_repository_retention_username: "{{ setup_aap_username }}"
+ah_ee_repository_retention_password: "{{ setup_aap_password }}"
+ah_ee_repository_retention_validate_certs: "{{ setup_aap_validate_certs }}"
+ah_ee_repository_retention_service_available: "{{ setup_aap_service_available }}"
+ah_ee_repository_retention_allow_changes: "{{ setup_aap_allow_changes }}"
+
+# The repository the tests create, change and delete.
+ah_ee_repository_retention_repository: "{{ setup_aap_test_namespace }}/retention"
+
+# Whether the tests that change the hub run.
+ah_ee_repository_retention_live_changes: "{{ ah_ee_repository_retention_service_available | bool and ah_ee_repository_retention_allow_changes | bool }}"

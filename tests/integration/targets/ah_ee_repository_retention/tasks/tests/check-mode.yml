@@ -1,33 +1,64 @@
 ---
 # SPDX-FileCopyrightText: Silex Data Solutions
 # SPDX-License-Identifier: Apache-2.0
-# Check-mode tests for this module.
-#
-# These are written assuming the module supports check mode: a read-only
-# call must run in check mode and report no changes. They are intentionally
-# NOT conditional on the module's current check-mode support -- if the module
-# does not declare supports_check_mode, Ansible skips it and these assertions
-# fail by design, surfacing the missing check-mode support.
-#
-# TODO: replace the module FQCN and parameters below with your real module
-# and a read-only invocation of it.
+# Check mode must report what would change and change nothing.
 
-- name: "Check-mode | TODO: run a read-only call in check mode"
-  # <namespace>.<collection_name>.your_module_name:
-  #   ...your real parameters...
-  ansible.builtin.debug:
-    msg: "TODO: replace this task with a real check-mode invocation of your module."
-  check_mode: true
-  register: example_module_check_mode
-  ignore_errors: true
+- name: Test check mode against every repository
+  when: ah_ee_repository_retention_service_available | bool
+  block:
+    - name: Plan an unusual retention for every repository in check mode
+      silexdata.aap.ah_ee_repository_retention:
+        retain_repo_versions: 9999
+      check_mode: true
+      register: ah_ee_repository_retention_all_planned
 
-- name: Check-mode | Assert the module ran in check mode and made no changes
-  ansible.builtin.assert:
-    that:
-      - example_module_check_mode is not skipped
-      - example_module_check_mode is not failed
-      - example_module_check_mode is not changed
-    fail_msg: >-
-      Module did not run correctly in check mode. The module must declare
-      supports_check_mode=True and make no changes when run in check mode.
-    success_msg: "Module supports check mode and reported no changes."
+    - name: Plan it again in check mode
+      silexdata.aap.ah_ee_repository_retention:
+        retain_repo_versions: 9999
+      check_mode: true
+      register: ah_ee_repository_retention_all_again
+
+    - name: Assert that check mode dispatched nothing and changed nothing
+      ansible.builtin.assert:
+        that:
+          - ah_ee_repository_retention_all_planned.tasks == []
+          - >-
+            ah_ee_repository_retention_all_planned.changed ==
+            (ah_ee_repository_retention_all_planned.repositories | selectattr('changed') | list | length > 0)
+          - >-
+            ah_ee_repository_retention_all_again.repositories ==
+            ah_ee_repository_retention_all_planned.repositories
+
+- name: Test check mode against the test repository
+  when: ah_ee_repository_retention_live_changes | bool
+  block:
+    - name: Plan keeping two versions of the test repository in check mode
+      silexdata.aap.ah_ee_repository_retention:
+        name:
+          - "{{ ah_ee_repository_retention_repository }}"
+        retain_repo_versions: 2
+      check_mode: true
+      diff: true
+      register: ah_ee_repository_retention_planned
+
+    - name: Plan it again in check mode
+      silexdata.aap.ah_ee_repository_retention:
+        name:
+          - "{{ ah_ee_repository_retention_repository }}"
+        retain_repo_versions: 2
+      check_mode: true
+      register: ah_ee_repository_retention_planned_again
+
+    - name: Assert that check mode reported the change without making it
+      ansible.builtin.assert:
+        that:
+          - ah_ee_repository_retention_planned is changed
+          - ah_ee_repository_retention_planned.tasks == []
+          - ah_ee_repository_retention_planned.repositories | length == 1
+          - ah_ee_repository_retention_planned.repositories[0].retain_repo_versions_before == 0
+          - ah_ee_repository_retention_planned.repositories[0].retain_repo_versions == 2
+          - >-
+            ah_ee_repository_retention_planned.diff ==
+            {'before': {ah_ee_repository_retention_repository: 0}, 'after': {ah_ee_repository_retention_repository: 2}}
+          - ah_ee_repository_retention_planned_again is changed
+          - ah_ee_repository_retention_planned_again.repositories[0].retain_repo_versions_before == 0

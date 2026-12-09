@@ -2,4 +2,5 @@
 # SPDX-License-Identifier: Apache-2.0
 # Python dependencies required to import this collection's plugins during
 # integration tests. Installed by `ansible-test integration --requirements`.
-# TODO: add this collection's runtime dependencies here.
+# None: the plugins import only ansible-core and the ansible.hub collection (a
+# galaxy.yml dependency, installed beside this one).

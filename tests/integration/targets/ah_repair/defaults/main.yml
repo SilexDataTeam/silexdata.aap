@@ -1,0 +1,14 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Inherited from setup_aap.
+ah_repair_hostname: "{{ setup_aap_hostname }}"
+ah_repair_token: "{{ setup_aap_token }}"
+ah_repair_username: "{{ setup_aap_username }}"
+ah_repair_password: "{{ setup_aap_password }}"
+ah_repair_validate_certs: "{{ setup_aap_validate_certs }}"
+ah_repair_service_available: "{{ setup_aap_service_available }}"
+ah_repair_allow_changes: "{{ setup_aap_allow_changes }}"
+
+# Whether the tests that change the hub run.
+ah_repair_live_changes: "{{ ah_repair_service_available | bool and ah_repair_allow_changes | bool }}"

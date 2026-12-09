@@ -1,0 +1,53 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Check mode must report the images it would remove and remove nothing.
+
+- name: Test check mode against every push repository
+  when: ah_ee_image_prune_service_available | bool
+  block:
+    - name: Find the untagged images of every push repository in check mode
+      silexdata.aap.ah_ee_image_prune: {}
+      check_mode: true
+      register: ah_ee_image_prune_all_planned
+
+    - name: Find them again in check mode
+      silexdata.aap.ah_ee_image_prune: {}
+      check_mode: true
+      register: ah_ee_image_prune_all_again
+
+    - name: Assert that check mode dispatched nothing and removed nothing
+      ansible.builtin.assert:
+        that:
+          - ah_ee_image_prune_all_planned.tasks == []
+          - ah_ee_image_prune_all_planned.changed == (ah_ee_image_prune_all_planned.images | length > 0)
+          - ah_ee_image_prune_all_again.images == ah_ee_image_prune_all_planned.images
+
+- name: Test check mode against the test repository
+  when: ah_ee_image_prune_live_changes | bool
+  block:
+    - name: Find the untagged images of the test repository in check mode
+      silexdata.aap.ah_ee_image_prune:
+        name:
+          - "{{ ah_ee_image_prune_repository }}"
+      check_mode: true
+      register: ah_ee_image_prune_planned
+
+    - name: List the images left in the test repository
+      ansible.builtin.include_role:
+        name: prepare_aap_images
+        tasks_from: info.yml
+      vars:
+        prepare_aap_images_repository: "{{ ah_ee_image_prune_repository }}"
+
+    - name: Assert that check mode found the untagged images and kept them
+      vars:
+        ah_ee_image_prune_pushed: >-
+          {{ (ah_ee_image_prune_images.untagged + ah_ee_image_prune_images.in_use
+          + ah_ee_image_prune_images.listed_by_untagged) | sort }}
+      ansible.builtin.assert:
+        that:
+          - ah_ee_image_prune_planned is changed
+          - ah_ee_image_prune_planned.tasks == []
+          - "ah_ee_image_prune_planned.images == {ah_ee_image_prune_repository: ah_ee_image_prune_images.untagged}"
+          - prepare_aap_images_info.digests == ah_ee_image_prune_pushed
