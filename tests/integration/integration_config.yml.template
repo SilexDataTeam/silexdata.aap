@@ -5,12 +5,20 @@
 # the live (service-dependent) integration tests.
 # integration_config.yml is git-ignored and must never be committed.
 
-# TODO: after renaming tests/integration/targets/setup_EXAMPLE/ to
-# setup_aap/, override the placeholder credentials declared
-# in that role's defaults/main.yml here, e.g.:
-# setup_aap_endpoint: "https://api.example.com"
-# setup_aap_username: "..."
+# The Private Automation Hub, or the AAP gateway in front of it.
+# setup_aap_hostname: "https://aap.example.com"
+# setup_aap_validate_certs: true
+
+# A hub superuser: a token, or a username and password. Behind the AAP
+# gateway the token may be a gateway OAuth2 token.
+# setup_aap_token: "..."
+# setup_aap_username: "admin"
 # setup_aap_password: "..."
+
+# Run the tests that change the hub. They only change repositories they
+# create under setup_aap_test_namespace, except orphan cleanup and repair,
+# which act on the whole hub.
+# setup_aap_allow_changes: true
 
 # Fail the run (instead of warning and skipping live tests) when the service
 # is unreachable. Recommended for pipelines that require live coverage.

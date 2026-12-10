@@ -3,5 +3,5 @@
 # Python dependencies the sanity tests need in order to import the collection's
 # plugins (validate-modules and the import test both import them).
 #
-# TODO: add the third-party libraries this collection's plugins import, e.g.
-#   requests
+# None: the plugins import only ansible-core and the ansible.hub collection (a
+# galaxy.yml dependency, installed beside this one).

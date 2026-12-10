@@ -1,0 +1,40 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Orphan cleanup acts on the whole hub, so these tests run only when the tests
+# may change it.
+
+- name: Test orphan cleanup
+  when: ah_orphan_cleanup_live_changes | bool
+  block:
+    - name: Delete every orphan
+      silexdata.aap.ah_orphan_cleanup:
+        orphan_protection_time: 0
+      register: ah_orphan_cleanup_cleaned
+
+    - name: Delete every orphan again
+      silexdata.aap.ah_orphan_cleanup:
+        orphan_protection_time: 0
+      register: ah_orphan_cleanup_cleaned_again
+
+    - name: Start a cleanup without waiting for it
+      silexdata.aap.ah_orphan_cleanup:
+        wait: false
+      register: ah_orphan_cleanup_no_wait
+
+    - name: Assert the return values and idempotence
+      ansible.builtin.assert:
+        that:
+          - ah_orphan_cleanup_cleaned.state == 'completed'
+          - ah_orphan_cleanup_cleaned.task is search('/tasks/')
+          - ah_orphan_cleanup_cleaned.removed.content is integer
+          - ah_orphan_cleanup_cleaned.removed.artifacts is integer
+          - >-
+            ah_orphan_cleanup_cleaned.changed ==
+            (ah_orphan_cleanup_cleaned.removed.content + ah_orphan_cleanup_cleaned.removed.artifacts > 0)
+          - ah_orphan_cleanup_cleaned.progress_reports | length > 0
+          - ah_orphan_cleanup_cleaned_again is not changed
+          - "ah_orphan_cleanup_cleaned_again.removed == {'content': 0, 'artifacts': 0}"
+          - ah_orphan_cleanup_no_wait is changed
+          - ah_orphan_cleanup_no_wait.task is search('/tasks/')
+          - ah_orphan_cleanup_no_wait.state is not defined

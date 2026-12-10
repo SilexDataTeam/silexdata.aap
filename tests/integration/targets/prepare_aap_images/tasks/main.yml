@@ -1,0 +1,15 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Recreate prepare_aap_images_repository holding known images. The result,
+# registered as prepare_aap_images_pushed, lists the digests left untagged,
+# the digests in use, and the digests only the untagged manifest list holds.
+- name: Push the test images to {{ prepare_aap_images_repository }}
+  aap_test_images:
+    hostname: "{{ prepare_aap_images_hostname }}"
+    username: "{{ prepare_aap_images_username | default(omit, true) }}"
+    password: "{{ prepare_aap_images_password | default(omit, true) }}"
+    token: "{{ prepare_aap_images_token | default(omit, true) }}"
+    validate_certs: "{{ prepare_aap_images_validate_certs }}"
+    repository: "{{ prepare_aap_images_repository }}"
+  register: prepare_aap_images_pushed

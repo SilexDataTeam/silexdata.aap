@@ -1,0 +1,65 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Argument validation fails before the hub is contacted, so these tests always
+# run. Values the argument spec cannot check are validated once the module has
+# connected, so those tests need the hub.
+
+- name: Fail when orphan_protection_time is not an integer
+  silexdata.aap.ah_orphan_cleanup:
+    orphan_protection_time: soon
+  register: ah_orphan_cleanup_bad_time_type
+  ignore_errors: true
+
+- name: Fail when timeout is not an integer
+  silexdata.aap.ah_orphan_cleanup:
+    timeout: forever
+  register: ah_orphan_cleanup_bad_timeout_type
+  ignore_errors: true
+
+- name: Fail when the hub's name cannot be resolved
+  silexdata.aap.ah_orphan_cleanup:
+    ah_host: https://unresolvable.aap.invalid
+  register: ah_orphan_cleanup_unresolvable
+  ignore_errors: true
+
+- name: Assert that invalid arguments fail
+  ansible.builtin.assert:
+    that:
+      - ah_orphan_cleanup_bad_time_type is failed
+      - "'orphan_protection_time' in ah_orphan_cleanup_bad_time_type.msg"
+      - ah_orphan_cleanup_bad_timeout_type is failed
+      - "'timeout' in ah_orphan_cleanup_bad_timeout_type.msg"
+      - ah_orphan_cleanup_unresolvable is failed
+      - "'Unable to resolve ah_host (unresolvable.aap.invalid)' in ah_orphan_cleanup_unresolvable.msg"
+
+- name: Test the values validated after connecting
+  when: ah_orphan_cleanup_service_available | bool
+  block:
+    - name: Fail when orphan_protection_time is negative
+      silexdata.aap.ah_orphan_cleanup:
+        orphan_protection_time: -1
+      register: ah_orphan_cleanup_negative
+      ignore_errors: true
+
+    - name: Fail when content_hrefs is empty
+      silexdata.aap.ah_orphan_cleanup:
+        content_hrefs: []
+      register: ah_orphan_cleanup_no_hrefs
+      ignore_errors: true
+
+    - name: Fail when timeout is not positive
+      silexdata.aap.ah_orphan_cleanup:
+        timeout: 0
+      register: ah_orphan_cleanup_bad_timeout
+      ignore_errors: true
+
+    - name: Assert that invalid values fail
+      ansible.builtin.assert:
+        that:
+          - ah_orphan_cleanup_negative is failed
+          - ah_orphan_cleanup_negative.msg == 'orphan_protection_time must be 0 or greater.'
+          - ah_orphan_cleanup_no_hrefs is failed
+          - ah_orphan_cleanup_no_hrefs.msg == 'content_hrefs must not be empty; omit it to delete every orphan.'
+          - ah_orphan_cleanup_bad_timeout is failed
+          - ah_orphan_cleanup_bad_timeout.msg == 'timeout must be greater than 0.'

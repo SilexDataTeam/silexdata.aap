@@ -1,0 +1,41 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Argument validation fails before the hub is contacted, so these tests always
+# run. Values the argument spec cannot check are validated once the module has
+# connected, so those tests need the hub.
+
+- name: Fail when verify_checksums is not a boolean
+  silexdata.aap.ah_repair:
+    verify_checksums: maybe
+  register: ah_repair_bad_verify
+  ignore_errors: true
+
+- name: Fail when the hub's name cannot be resolved
+  silexdata.aap.ah_repair:
+    ah_host: https://unresolvable.aap.invalid
+  register: ah_repair_unresolvable
+  ignore_errors: true
+
+- name: Assert that invalid arguments fail
+  ansible.builtin.assert:
+    that:
+      - ah_repair_bad_verify is failed
+      - "'verify_checksums' in ah_repair_bad_verify.msg"
+      - ah_repair_unresolvable is failed
+      - "'Unable to resolve ah_host (unresolvable.aap.invalid)' in ah_repair_unresolvable.msg"
+
+- name: Test the values validated after connecting
+  when: ah_repair_service_available | bool
+  block:
+    - name: Fail when interval is not positive
+      silexdata.aap.ah_repair:
+        interval: 0
+      register: ah_repair_bad_interval
+      ignore_errors: true
+
+    - name: Assert that invalid values fail
+      ansible.builtin.assert:
+        that:
+          - ah_repair_bad_interval is failed
+          - ah_repair_bad_interval.msg == 'interval must be greater than 0.'

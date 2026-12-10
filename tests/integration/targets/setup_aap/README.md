@@ -5,41 +5,28 @@ SPDX-License-Identifier: Apache-2.0
 
 # setup_aap integration target
 
-**Rename this directory to `setup_aap` after running
-`ansible-galaxy collection init`.** `ansible-galaxy` only renders file
-*contents*, never file or directory names, so this placeholder directory name
-(`setup_EXAMPLE`) is left for you to rename by hand.
+The setup role every module target in this collection declares as a
+`meta/main.yml` dependency. It:
 
-This is the setup role every `<module_name>` integration target in this
-collection should declare as a `meta/main.yml` dependency (see the
-`EXAMPLE_MODULE/` target, which you should also rename to your real module's
-name). It is responsible for:
+1. Normalizes the shared `setup_aap_*` variables: the hub URL (the hub
+   itself, or the AAP gateway in front of it), and a token or a username and
+   password of a hub superuser.
+2. Probes the hub's unauthenticated pulp status endpoint and records
+   `setup_aap_service_available`. That is true only when the hub answers
+   and credentials were given.
+3. When the hub cannot be tested, either fails the run (when
+   `setup_aap_require_service` is `true`) or prints a warning containing the
+   `SETUP_SERVICE_UNAVAILABLE` marker token, which CI turns into a native
+   warning annotation.
 
-1. Initializing the shared `setup_aap_*` variables
-   (credentials/endpoint placeholders, using the `.invalid` TLD so a dry run
-   reliably reports the service as unavailable).
-2. Probing whether the real service is reachable and recording the result in
-   a `setup_aap_service_available` fact.
-3. Either failing the run (if `setup_aap_require_service` is
-   `true`) or emitting a warning containing the `SETUP_SERVICE_UNAVAILABLE`
-   marker token (if not) when the service is unreachable.
+Argument-validation tests always run. Tests that need the hub are gated on
+`setup_aap_service_available`, and tests that change it also on
+`setup_aap_allow_changes`. Those only change repositories they create under
+`setup_aap_test_namespace`, except for orphan cleanup and repair, which act on
+the whole hub.
 
-## Why gate on service availability at all
+## Running the live tests
 
-This lets the full test suite — including live, service-dependent assertions
-— run in CI without real credentials: argument-validation and check-mode
-tests always run, while live tests are automatically skipped (with a visible
-warning) when there is nothing to talk to. Pipelines that must have live
-coverage set `setup_aap_require_service: true` (e.g. via
-`tests/integration/integration_config.yml`, see
-`tests/integration/integration_config.yml.template`) to turn that warning into
-a hard failure instead.
-
-## Before you can use this for real
-
-`tasks/main.yml` and `defaults/main.yml` are deliberately left with several
-`# TODO` markers: this skeleton cannot know the real authentication shape
-(single grouped dict vs. flat parameters), endpoint host/port, or which
-Python libraries your modules need. Fill those in based on the actual service
-this collection targets, following the `.invalid`-dry-run-default pattern
-already in place.
+Set the variables in `tests/integration/integration_config.yml` (see
+`tests/integration/integration_config.yml.template`), or export the `AAP_*`
+environment variables that `antsibull-nox.toml` maps to them.

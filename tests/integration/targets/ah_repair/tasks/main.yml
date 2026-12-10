@@ -1,0 +1,21 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Performs no tests itself: it runs every test file under tasks/tests/, one
+# per category, with the hub connection set for the whole module group.
+
+- name: Run the test suites
+  module_defaults:
+    group/silexdata.aap.hub:
+      ah_host: "{{ ah_repair_hostname }}"
+      ah_token: "{{ ah_repair_token | default(omit, true) }}"
+      ah_username: "{{ ah_repair_username | default(omit, true) }}"
+      ah_password: "{{ ah_repair_password | default(omit, true) }}"
+      validate_certs: "{{ ah_repair_validate_certs }}"
+  block:
+    - name: Run one test suite
+      ansible.builtin.include_tasks: "{{ ah_repair_test_file }}"
+      loop: "{{ query('ansible.builtin.fileglob', role_path ~ '/tasks/tests/*.yml') | sort }}"
+      loop_control:
+        loop_var: ah_repair_test_file
+        label: "{{ ah_repair_test_file | basename }}"

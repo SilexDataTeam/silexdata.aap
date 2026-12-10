@@ -7,7 +7,7 @@
 # Run `nox -R` to reuse existing virtual environments (faster iterative runs).
 
 [collection]
-# Match the minimum Python version supported by ansible-core 2.14 controller.
+# Match the minimum Python version supported by the ansible-core 2.16 controller.
 min_python_version = "3.10"
 
 # ---------------------------------------------------------------------------
@@ -90,8 +90,8 @@ run_no_trailing_whitespace = true
 # "Run extra sanity tests" job - which runs every default session - repeat the
 # whole matrix sequentially. Run them locally with `nox -e ansible-test-sanity`.
 default = false
-# Minimum ansible-core version matches galaxy.yml/meta/runtime.yml requires_ansible (>=2.14.0).
-min_version = "2.14"
+# Minimum ansible-core version matches meta/runtime.yml requires_ansible (>=2.16.0).
+min_version = "2.16"
 
 # ---------------------------------------------------------------------------
 # ansible-test units
@@ -100,7 +100,7 @@ min_version = "2.14"
 # Not default, for the same reason as ansible_test_sanity above.
 # Run locally with `nox -e ansible-test-units`.
 default = false
-min_version = "2.14"
+min_version = "2.16"
 
 # ---------------------------------------------------------------------------
 # Execution environment check
@@ -121,14 +121,21 @@ min_version = "2.14"
 # fact.
 [sessions.ansible_test_integration_w_default_container]
 default = false
-min_version = "2.14"
+min_version = "2.16"
 
 # Map Ansible variables to environment variables so CI can inject credentials
 # without committing them. Unset env vars leave the role defaults in place,
 # which should point at a dry-run/.invalid host and cause live tests to be
 # skipped.
 [sessions.ansible_test_integration_w_default_container.ansible_vars_from_env_vars]
-# TODO: replace with the real setup_aap_* variables your
-# setup_aap integration role's defaults/main.yml declares.
-setup_aap_endpoint = "AAP_ENDPOINT"
+# The connection to the Private Automation Hub under test. AAP_HOSTNAME may be
+# the hub itself or the AAP gateway in front of it. Give a token, or a
+# username and password, of a hub superuser (orphan cleanup and repair need
+# one).
+setup_aap_hostname = "AAP_HOSTNAME"
+setup_aap_username = "AAP_USERNAME"
+setup_aap_password = "AAP_PASSWORD"
+setup_aap_token = "AAP_TOKEN"
+setup_aap_validate_certs = "AAP_VALIDATE_CERTS"
 setup_aap_require_service = "AAP_REQUIRE_SERVICE"
+setup_aap_allow_changes = "AAP_ALLOW_CHANGES"

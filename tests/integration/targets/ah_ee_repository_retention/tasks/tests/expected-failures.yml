@@ -1,27 +1,96 @@
 ---
 # SPDX-FileCopyrightText: Silex Data Solutions
 # SPDX-License-Identifier: Apache-2.0
-# Expected-failure tests for this module.
-#
-# These exercise the argument-spec validation that AnsibleModule performs
-# *before* any network request is made (required params, required_one_of,
-# mutually_exclusive), so they are safe to run with no live service.
-#
-# TODO: replace the module FQCN and parameters below with your real module,
-# and adapt the assertions to whatever required/mutually-exclusive parameters
-# it actually declares.
+# Argument validation fails before the hub is contacted, so these tests always
+# run. Values the argument spec cannot check are validated once the module has
+# connected, so those tests need the hub.
 
-- name: "Expected-failures | TODO: fails when a required parameter is omitted"
-  # <namespace>.<collection_name>.your_module_name:
-  #   ...parameters with at least one required one omitted...
-  ansible.builtin.debug:
-    msg: "TODO: replace this task with a real invocation missing a required parameter."
-  register: example_module_missing_required
+- name: Fail when retain_repo_versions is missing
+  silexdata.aap.ah_ee_repository_retention: {}
+  register: ah_ee_repository_retention_missing
   ignore_errors: true
 
-- name: Expected-failures | Assert required-parameter validation failed
+- name: Fail when retain_repo_versions is not an integer
+  silexdata.aap.ah_ee_repository_retention:
+    retain_repo_versions: several
+  register: ah_ee_repository_retention_not_int
+  ignore_errors: true
+
+- name: Fail when wait is not a boolean
+  silexdata.aap.ah_ee_repository_retention:
+    retain_repo_versions: 2
+    wait: sometimes
+  register: ah_ee_repository_retention_bad_wait
+  ignore_errors: true
+
+- name: Fail when the hub's name cannot be resolved
+  silexdata.aap.ah_ee_repository_retention:
+    ah_host: https://unresolvable.aap.invalid
+    retain_repo_versions: 2
+  register: ah_ee_repository_retention_unresolvable
+  ignore_errors: true
+
+- name: Assert that invalid arguments fail
   ansible.builtin.assert:
     that:
-      - example_module_missing_required is failed
-    fail_msg: "Module should fail when required parameters are missing."
-    success_msg: "Module correctly required its mandatory parameters."
+      - ah_ee_repository_retention_missing is failed
+      - "'retain_repo_versions' in ah_ee_repository_retention_missing.msg"
+      - ah_ee_repository_retention_not_int is failed
+      - "'retain_repo_versions' in ah_ee_repository_retention_not_int.msg"
+      - ah_ee_repository_retention_bad_wait is failed
+      - "'wait' in ah_ee_repository_retention_bad_wait.msg"
+      - ah_ee_repository_retention_unresolvable is failed
+      - "'Unable to resolve ah_host (unresolvable.aap.invalid)' in ah_ee_repository_retention_unresolvable.msg"
+
+- name: Test the values validated after connecting
+  when: ah_ee_repository_retention_service_available | bool
+  block:
+    - name: Fail when retain_repo_versions is negative
+      silexdata.aap.ah_ee_repository_retention:
+        retain_repo_versions: -1
+      register: ah_ee_repository_retention_negative
+      ignore_errors: true
+
+    - name: Fail when a named repository does not exist
+      silexdata.aap.ah_ee_repository_retention:
+        name:
+          - "{{ ah_ee_repository_retention_repository }}-missing"
+        retain_repo_versions: 2
+      register: ah_ee_repository_retention_not_found
+      ignore_errors: true
+
+    - name: Fail when interval is not positive
+      silexdata.aap.ah_ee_repository_retention:
+        retain_repo_versions: 2
+        interval: 0
+      register: ah_ee_repository_retention_bad_interval
+      ignore_errors: true
+
+    - name: Fail when timeout is not positive
+      silexdata.aap.ah_ee_repository_retention:
+        retain_repo_versions: 2
+        timeout: 0
+      register: ah_ee_repository_retention_bad_timeout
+      ignore_errors: true
+
+    - name: Fail with a token the hub rejects, without showing the token
+      silexdata.aap.ah_ee_repository_retention:
+        ah_token: not-a-real-token-6c1f0e5b
+        retain_repo_versions: 2
+      register: ah_ee_repository_retention_bad_token
+      ignore_errors: true
+
+    - name: Assert that invalid values fail
+      ansible.builtin.assert:
+        that:
+          - ah_ee_repository_retention_negative is failed
+          - ah_ee_repository_retention_negative.msg == 'retain_repo_versions must be 0 (keep every version) or greater.'
+          - ah_ee_repository_retention_not_found is failed
+          - ah_ee_repository_retention_not_found.msg is search('Container repositories not found')
+          - ah_ee_repository_retention_not_found.missing == [ah_ee_repository_retention_repository ~ '-missing']
+          - ah_ee_repository_retention_bad_interval is failed
+          - ah_ee_repository_retention_bad_interval.msg == 'interval must be greater than 0.'
+          - ah_ee_repository_retention_bad_timeout is failed
+          - ah_ee_repository_retention_bad_timeout.msg == 'timeout must be greater than 0.'
+          - ah_ee_repository_retention_bad_token is failed
+          - ah_ee_repository_retention_bad_token.msg is not search('6c1f0e5b')

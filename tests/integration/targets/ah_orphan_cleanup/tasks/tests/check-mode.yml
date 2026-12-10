@@ -1,0 +1,21 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# Check mode must start no cleanup. Pulp cannot say in advance what a cleanup
+# would delete, so it reports a change.
+
+- name: Test check mode
+  when: ah_orphan_cleanup_service_available | bool
+  block:
+    - name: Plan an orphan cleanup in check mode
+      silexdata.aap.ah_orphan_cleanup:
+        orphan_protection_time: 0
+      check_mode: true
+      register: ah_orphan_cleanup_planned
+
+    - name: Assert that check mode started no task
+      ansible.builtin.assert:
+        that:
+          - ah_orphan_cleanup_planned is changed
+          - ah_orphan_cleanup_planned.task is not defined
+          - ah_orphan_cleanup_planned.removed is not defined

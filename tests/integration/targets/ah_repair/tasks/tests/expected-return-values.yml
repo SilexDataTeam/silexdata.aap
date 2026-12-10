@@ -1,0 +1,39 @@
+---
+# SPDX-FileCopyrightText: Silex Data Solutions
+# SPDX-License-Identifier: Apache-2.0
+# A repair acts on the whole hub, so these tests run only when the tests may
+# change it.
+
+- name: Test repair
+  when: ah_repair_live_changes | bool
+  block:
+    - name: Check every stored file for presence
+      silexdata.aap.ah_repair:
+        verify_checksums: false
+      register: ah_repair_presence
+
+    - name: Check every stored file's checksum
+      silexdata.aap.ah_repair: {}
+      register: ah_repair_checksums
+
+    - name: Start a repair without waiting for it
+      silexdata.aap.ah_repair:
+        verify_checksums: false
+        wait: false
+      register: ah_repair_no_wait
+
+    - name: Assert the return values
+      ansible.builtin.assert:
+        that:
+          - ah_repair_presence.state == 'completed'
+          - ah_repair_presence.task is search('/tasks/')
+          - ah_repair_presence.repaired.missing is integer
+          - ah_repair_presence.repaired.corrupted is integer
+          - ah_repair_presence.repaired.repaired is integer
+          - ah_repair_presence.changed == (ah_repair_presence.repaired.repaired > 0)
+          - ah_repair_presence.progress_reports | length > 0
+          - ah_repair_checksums.state == 'completed'
+          - ah_repair_checksums.changed == (ah_repair_checksums.repaired.repaired > 0)
+          - ah_repair_no_wait is changed
+          - ah_repair_no_wait.task is search('/tasks/')
+          - ah_repair_no_wait.state is not defined

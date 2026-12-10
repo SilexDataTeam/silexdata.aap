@@ -1,19 +1,28 @@
 ---
 # SPDX-FileCopyrightText: Silex Data Solutions
 # SPDX-License-Identifier: Apache-2.0
-# Variables owned by the setup_aap role (role-name prefixed).
-# TODO: this skeleton cannot know the real auth shape for whatever service
-# this collection targets, so only the generic service-availability variables
-# below are filled in for real. Add the actual placeholder credential
-# variables your setup_aap role needs, following the same
-# ".invalid" dry-run convention, e.g.:
-# setup_aap_endpoint: "https://dry-run.aap.invalid"
-# setup_aap_username: "dry-run-user"
-# setup_aap_password: "dry-run-password"
-#
-# Using the reserved .invalid TLD (RFC 6761) means the availability probe
-# below reliably reports the service as down during a dry-run, rather than
-# accidentally resolving to something reachable.
+# Variables owned by the setup_aap role (role-name prefixed). Override them in
+# tests/integration/integration_config.yml, or through the AAP_* environment
+# variables antsibull-nox.toml maps to them.
+
+# The Private Automation Hub under test: the hub itself, or the AAP gateway in
+# front of it. The reserved .invalid TLD (RFC 6761) makes a dry run reliably
+# report the service as unavailable instead of reaching something real.
+setup_aap_hostname: "https://dry-run.aap.invalid"
+setup_aap_validate_certs: true
+
+# Credentials of a hub superuser (orphan cleanup and repair need one): a token,
+# or a username and password. Pushing the test images needs the username and
+# password.
+setup_aap_token: ""
+setup_aap_username: ""
+setup_aap_password: ""
+
+# Tests that change the hub only run when this is true. They only change
+# repositories they create, under setup_aap_test_namespace, except for orphan
+# cleanup and repair, which act on the whole hub.
+setup_aap_allow_changes: false
+setup_aap_test_namespace: silexdata-aap-test
 
 # Service-availability handling. By default an unreachable service produces a
 # warning and the live tests are skipped. Set this to true (e.g. from the
@@ -21,4 +30,4 @@
 setup_aap_require_service: false
 
 # Seconds to wait when probing the service endpoint for availability.
-setup_aap_service_probe_timeout: 5
+setup_aap_service_probe_timeout: 10
