@@ -9,6 +9,17 @@ from __future__ import absolute_import, division, print_function
 
 __metaclass__ = type
 
+import base64
+import hashlib
+import json
+import re
+import time
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlsplit
+
+from ansible.module_utils.basic import AnsibleModule
+from ansible.module_utils.urls import Request
+
 DOCUMENTATION = r"""
 ---
 module: aap_test_images
@@ -72,17 +83,6 @@ digests:
   elements: str
 """
 
-import base64
-import hashlib
-import json
-import re
-import time
-from urllib.error import HTTPError
-from urllib.parse import urlencode, urlsplit
-
-from ansible.module_utils.basic import AnsibleModule
-from ansible.module_utils.urls import Request
-
 OCI_MANIFEST = "application/vnd.oci.image.manifest.v1+json"
 OCI_INDEX = "application/vnd.oci.image.index.v1+json"
 OCI_CONFIG = "application/vnd.oci.image.config.v1+json"
@@ -109,7 +109,7 @@ class Hub:
         self.session = Request(validate_certs=params["validate_certs"], timeout=60)
         self.registry_auth = None
         if params["username"]:
-            credentials = "{0}:{1}".format(params["username"], params["password"]).encode()
+            credentials = "{}:{}".format(params["username"], params["password"]).encode()
             candidates = ["Basic " + base64.b64encode(credentials).decode()]
         else:
             # A gateway token is sent as Bearer, a hub token as Token.
@@ -123,9 +123,7 @@ class Hub:
 
     def accepted(self, authorization):
         try:
-            response = self.session.open(
-                "GET", self.url("/api/galaxy/_ui/v1/me/"), headers={"Authorization": authorization, "Accept": "application/json"}
-            )
+            response = self.session.open("GET", self.url("/api/galaxy/_ui/v1/me/"), headers={"Authorization": authorization, "Accept": "application/json"})
         except HTTPError as e:
             if e.code in (401, 403):
                 return False
@@ -145,7 +143,7 @@ class Hub:
             return self.session.open(method, self.url(path), data=data, headers=all_headers)
         except HTTPError as e:
             body = e.read()[:500]
-            self.module.fail_json(msg="{0} {1} returned HTTP {2}: {3}".format(method, path, e.code, body))
+            self.module.fail_json(msg=f"{method} {path} returned HTTP {e.code}: {body}")
 
     def api(self, method, path):
         response = self.open(method, path, headers={"Accept": "application/json"})
@@ -155,13 +153,13 @@ class Hub:
     # Repository deletion -------------------------------------------------
 
     def delete_repository(self, repository):
-        path = "/api/galaxy/v3/plugin/execution-environments/repositories/{0}/".format(repository)
+        path = f"/api/galaxy/v3/plugin/execution-environments/repositories/{repository}/"
         try:
             response = self.session.open("DELETE", self.url(path), headers={"Authorization": self.auth, "Accept": "application/json"})
         except HTTPError as e:
             if e.code == 404:
                 return False
-            self.module.fail_json(msg="DELETE {0} returned HTTP {1}: {2}".format(path, e.code, e.read()[:500]))
+            self.module.fail_json(msg=f"DELETE {path} returned HTTP {e.code}: {e.read()[:500]}")
         raw = response.read()
         task = (json.loads(raw) if raw else {}).get("task")
         if task:
@@ -175,15 +173,15 @@ class Hub:
             if task.get("state") == "completed":
                 return
             if task.get("state") in ("failed", "canceled"):
-                self.module.fail_json(msg="Task {0} {1}: {2}".format(task_href, task.get("state"), task.get("error")))
+                self.module.fail_json(msg="Task {} {}: {}".format(task_href, task.get("state"), task.get("error")))
             time.sleep(1)
-        self.module.fail_json(msg="Timed out waiting for task {0}".format(task_href))
+        self.module.fail_json(msg=f"Timed out waiting for task {task_href}")
 
     def digests(self, repository):
         query = urlencode({"name": repository, "fields": "latest_version_href"})
         found = self.api("GET", PULP + "repositories/container/container-push/?" + query)["results"]
         if not found:
-            self.module.fail_json(msg="Repository {0} not found.".format(repository))
+            self.module.fail_json(msg=f"Repository {repository} not found.")
         query = urlencode({"repository_version": found[0]["latest_version_href"], "fields": "digest", "limit": 1000})
         return sorted(item["digest"] for item in self.api("GET", PULP + "content/container/manifests/?" + query)["results"])
 
@@ -197,13 +195,13 @@ class Hub:
             return
         except HTTPError as e:
             if e.code != 401:
-                self.module.fail_json(msg="GET /v2/ returned HTTP {0}".format(e.code))
+                self.module.fail_json(msg=f"GET /v2/ returned HTTP {e.code}")
             challenge = e.headers.get("WWW-Authenticate", "")
         if not challenge.lower().startswith("bearer"):
             self.registry_auth = self.auth
             return
         params = dict(re.findall(r'(\w+)="([^"]*)"', challenge))
-        query = urlencode({"service": params.get("service", ""), "scope": "repository:{0}:pull,push".format(repository)})
+        query = urlencode({"service": params.get("service", ""), "scope": f"repository:{repository}:pull,push"})
         response = self.open("GET", urlsplit(params["realm"]).path + "?" + query)
         token = json.loads(response.read())
         self.registry_auth = "Bearer " + (token.get("token") or token.get("access_token"))
@@ -212,7 +210,7 @@ class Hub:
         digest = sha256(data)
         response = self.open(
             "POST",
-            "/v2/{0}/blobs/uploads/".format(repository),
+            f"/v2/{repository}/blobs/uploads/",
             data=b"",
             headers={"Content-Length": "0"},
             auth=self.registry_auth,
@@ -231,7 +229,7 @@ class Hub:
     def push_manifest(self, repository, reference, media_type, data):
         self.open(
             "PUT",
-            "/v2/{0}/manifests/{1}".format(repository, reference),
+            f"/v2/{repository}/manifests/{reference}",
             data=data,
             headers={"Content-Type": media_type},
             auth=self.registry_auth,
@@ -264,13 +262,11 @@ class Hub:
         children = []
         entries = []
         for architecture in ("amd64", "arm64"):
-            manifest = self.image(repository, "{0}-{1}".format(label, architecture), architecture)
+            manifest = self.image(repository, f"{label}-{architecture}", architecture)
             digest = sha256(manifest)
             self.push_manifest(repository, digest, OCI_MANIFEST, manifest)
             children.append(digest)
-            entries.append(
-                {"mediaType": OCI_MANIFEST, "digest": digest, "size": len(manifest), "platform": {"architecture": architecture, "os": "linux"}}
-            )
+            entries.append({"mediaType": OCI_MANIFEST, "digest": digest, "size": len(manifest), "platform": {"architecture": architecture, "os": "linux"}})
         index = compact({"schemaVersion": 2, "mediaType": OCI_INDEX, "manifests": entries})
         return self.push_manifest(repository, tag, OCI_INDEX, index), children
 

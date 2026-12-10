@@ -37,7 +37,7 @@ options:
     description:
       - Number of older repository versions to keep besides the latest one. Pulp never deletes the latest version,
         which the repository's distribution serves, and does not count it, so V(2) keeps three versions.
-      - V(0) keeps every version, the setting of a new repository, as in M(ansible.hub.collection_repository).
+      - V(0) keeps every version, the setting of a new repository, as in C(ansible.hub.collection_repository).
     type: int
     required: true
 extends_documentation_fragment:

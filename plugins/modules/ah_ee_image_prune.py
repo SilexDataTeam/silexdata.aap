@@ -43,7 +43,9 @@ notes:
   - Supports Private Automation Hub 4.11 (AAP 2.6) and later, reached directly or through the AAP gateway. Behind the
     gateway, O(ah_token) may be a gateway OAuth2 token.
 seealso:
-  - module: ansible.hub.ah_ee_image
+  - name: ansible.hub.ah_ee_image
+    description: Manages execution environment images by name and tag, in the ansible.hub collection.
+    link: https://galaxy.ansible.com/ui/repo/published/ansible/hub/
   - module: silexdata.aap.ah_ee_repository_retention
   - module: silexdata.aap.ah_orphan_cleanup
 """
