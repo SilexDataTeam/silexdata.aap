@@ -1,0 +1,5 @@
+---
+release_summary: Initial release of the silexdata.aap Ansible Collection.
+major_changes:
+  - Initial release, with Private Automation Hub maintenance modules for execution environment repository retention,
+    untagged image pruning, orphan cleanup and repair.
