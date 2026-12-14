@@ -1,3 +1,30 @@
 ---
 ancestor: null
-releases: {}
+releases:
+  1.0.0:
+    changes:
+      major_changes:
+        - Initial release, with Private Automation Hub maintenance modules for execution
+          environment repository retention, untagged image pruning, orphan cleanup
+          and repair.
+      release_summary: Initial release of the silexdata.aap Ansible Collection.
+    fragments:
+      - 1.0.0.yml
+      - hub-maintenance-modules.yml
+      - tested-aap-versions.yml
+    modules:
+      - description: Remove untagged images from Private Automation Hub execution
+          environment repositories.
+        name: ah_ee_image_prune
+        namespace: ''
+      - description: Limit the versions kept by Private Automation Hub execution environment
+          repositories.
+        name: ah_ee_repository_retention
+        namespace: ''
+      - description: Delete orphaned content from Private Automation Hub.
+        name: ah_orphan_cleanup
+        namespace: ''
+      - description: Verify and repair the stored files of Private Automation Hub.
+        name: ah_repair
+        namespace: ''
+    release_date: '2026-12-14'
