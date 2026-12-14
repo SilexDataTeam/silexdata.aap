@@ -28,7 +28,8 @@ If you encounter abusive behavior violating the [Ansible Code of Conduct](https:
 - The [`ansible.hub`](https://galaxy.ansible.com/ui/repo/published/ansible/hub/) collection, 1.1.0 or later.
   `ansible-galaxy` installs it with this collection. The modules reuse its connection options and authentication.
 - Private Automation Hub 4.11 (Ansible Automation Platform 2.6) or later, reached directly or through the AAP
-  gateway. No third-party Python libraries are needed.
+  gateway. Tested with 4.11 (AAP 2.6) and 4.12 (AAP 2.7); a 4.12 hub connected to a gateway accepts requests only
+  through the gateway. No third-party Python libraries are needed.
 
 ## Included content
 
